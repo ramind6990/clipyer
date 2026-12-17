@@ -11,14 +11,59 @@ Two ways to use it:
   drag & drop, right-click "Open with ClippYer" integration.
 - **`clip.py`** — command-line tool with the same cut/join engine (no GUI dependencies).
 
-## Files
+## Project files
 
-| File | Purpose |
+Keep the whole folder together — the top-level scripts are thin entry points and need the
+`clippyer/` package next to them:
+
+```text
+clipper/
+├── clipper_gui.py          GUI entry point (also used by the menu entries)
+├── clip.py                 CLI entry point
+├── README.md
+├── icon/
+│   ├── clipper.png         App icon and Linux menu icon
+│   └── clipper.ico         Generated on Windows from clipper.png (menu icon)
+└── clippyer/
+    ├── __init__.py
+    ├── paths.py            Locations of the icon files and GUI launcher
+    ├── core/               Pure Python + ffmpeg logic (no Qt)
+    │   ├── __init__.py     Re-exports the public helpers
+    │   ├── errors.py       ClipError
+    │   ├── models.py       Segment, VideoInfo
+    │   ├── timecode.py     parse_time, format_time, parse_segment
+    │   ├── ffmpeg.py       probe, cut/concat commands, concat list writer
+    │   └── cli.py          clip.py argument parser and main
+    └── gui/                PySide6 desktop application
+        ├── __init__.py
+        ├── app.py          QApplication setup and argument handling
+        ├── constants.py    HUD timeout
+        ├── utils.py        fmt_ms, ffmpeg stderr helper
+        ├── icons.py        PNG loading, .ico builder, app_icon
+        ├── menu.py         Windows registry / Linux .desktop integration
+        ├── workers.py      ConvertWorker and ProxyWorker QThreads
+        ├── timeline.py     Timeline seek-bar widget
+        ├── video_surface.py  Frame-painting video widget for fullscreen
+        ├── fullscreen_window.py  Fullscreen window + auto-hiding HUD
+        ├── main_window.py  MainWindow state, setup and control updates
+        └── mixins/         MainWindow behaviour, grouped by concern
+            ├── ui.py       Layout construction
+            ├── playback.py Playback, seeking, player signals
+            ├── marking.py  Marking segments and the segment list
+            ├── conversion.py  Conversion flow and output handling
+            ├── fullscreen.py  Fullscreen mode and HUD sync
+            ├── sources.py  Opening videos, errors, preview proxy
+            └── events.py   Keyboard/mouse/drag-drop/close handling
+```
+
+| Top-level file | Purpose |
 | --- | --- |
-| `clipper_gui.py` | The GUI application and the menu installer. |
-| `clip.py` | Core cut/join logic + command-line interface. Imported by the GUI. |
-| `clipper.png` | App icon and Linux menu icon. **Keep it next to the `.py` files.** |
-| `clipper.ico` | Generated automatically on Windows from `clipper.png` (menu icon). |
+| `clipper_gui.py` | Launches the GUI / menu installer from `clippyer.gui`; also re-exports the main GUI classes for compatibility. |
+| `clip.py` | Launches the CLI from `clippyer.core.cli`; also re-exports the core helpers for compatibility. |
+| `icon/clipper.png` | App icon and Linux menu icon. **Keep it in `icon/`** (the code also accepts it at the project root as a fallback). |
+| `icon/clipper.ico` | Generated automatically on Windows from `clipper.png` (menu icon). |
+
+`clippyer.core` has no Qt dependency and can be used on its own; `clippyer.gui` imports it.
 
 ## Requirements
 
@@ -64,9 +109,10 @@ Two ways to use it:
    ffprobe -version
    ```
 
-### 2. Put the files somewhere permanent
+### 2. Put the project somewhere permanent
 
-For example `C:\Tools\clipper\` containing `clipper_gui.py`, `clip.py`, `clipper.png`.
+Copy the whole project folder — for example to `C:\Tools\clipper\` — keeping
+`clipper_gui.py`, `clip.py`, the `icon\` folder, and the `clippyer\` package together.
 
 ### 3. Install the right-click menu entry (optional)
 
@@ -126,9 +172,10 @@ ffmpeg -version
 ffprobe -version
 ```
 
-### 2. Put the files in one folder
+### 2. Put the project in one folder
 
-For example `~/clipper/` containing `clipper_gui.py`, `clip.py`, `clipper.png`.
+Copy the whole project folder — for example to `~/clipper/` — keeping
+`clipper_gui.py`, `clip.py`, the `icon/` folder, and the `clippyer/` package together.
 `clipper.ico` is Windows-only and is not needed here.
 
 ### 3. Create a Python environment
@@ -274,9 +321,11 @@ The CLI requires only `ffmpeg`/`ffprobe` on `PATH` — no PySide6.
   output always use the original file.
 - Output is an `.mp4`; all segments come from the same source, so stream copy + concat stays
   compatible.
-- Both scripts are pure Python and have no platform-specific code paths except the menu
-  installer (Windows registry vs. Linux `.desktop` files) and opening the output folder.
-  The GUI and fullscreen playback are the same code on Windows and Ubuntu.
+- The two top-level scripts are thin entry points; the implementation lives in the
+  `clippyer/` package (`core` for the Qt-free engine, `gui` for the desktop app, with
+  `gui/mixins` grouping `MainWindow` behaviour). There is no platform-specific logic except
+  the menu installer (Windows registry vs. Linux `.desktop` files) and opening the output
+  folder. The GUI and fullscreen playback are the same code on Windows and Ubuntu.
 
 ## Troubleshooting
 
